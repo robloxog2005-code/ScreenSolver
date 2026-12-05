@@ -23,7 +23,6 @@ import android.widget.Button
 import android.widget.TextView
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
-import com.google.mlkit.vision.text.arabic.ArabicTextRecognizerOptions
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -189,22 +188,11 @@ class OverlaySolverService : Service() {
 
     private fun recognizeText(bitmap: Bitmap, onResult: (String) -> Unit) {
         val inputImage = InputImage.fromBitmap(bitmap, 0)
-        val arabicRecognizer = TextRecognition.getClient(ArabicTextRecognizerOptions.Builder().build())
-        val latinRecognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+        val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
 
-        arabicRecognizer.process(inputImage)
-            .addOnSuccessListener { arabicResult ->
-                if (arabicResult.text.isNotBlank()) {
-                    onResult(arabicResult.text)
-                } else {
-                    latinRecognizer.process(inputImage)
-                        .addOnSuccessListener { latinResult ->
-                            onResult(latinResult.text)
-                        }
-                        .addOnFailureListener { e ->
-                            tvAnswer.text = "خطأ OCR: ${e.localizedMessage}"
-                        }
-                }
+        recognizer.process(inputImage)
+            .addOnSuccessListener { visionText ->
+                onResult(visionText.text)
             }
             .addOnFailureListener { e ->
                 tvAnswer.text = "خطأ OCR: ${e.localizedMessage}"
