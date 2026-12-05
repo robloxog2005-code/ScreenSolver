@@ -1,52 +1,45 @@
-plugins {
-    id("com.android.application")
-    id("org.jetbrains.kotlin.android")
-}
+name: Build ScreenSolver APK
 
-android {
-    namespace = "com.example.screensolver"
-    compileSdk = 34
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
 
-    defaultConfig {
-        applicationId = "com.example.screensolver"
-        minSdk = 24
-        targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
-    }
+jobs:
+  build:
+    runs-on: ubuntu-latest
 
-    buildTypes {
-        release {
-            isMinifyEnabled = false
-            proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
-            )
-        }
-    }
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
-    }
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: "17"
+          distribution: "temurin"
+          cache: "gradle"
 
-    kotlinOptions {
-        jvmTarget = "17"
-    }
-}
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools platforms;android-34 build-tools;34.0.0
 
-dependencies {
-    implementation("androidx.core:core-ktx:1.13.1")
-    implementation("androidx.appcompat:appcompat:1.7.0")
-    implementation("com.google.android.material:material:1.12.0")
-    implementation("androidx.constraintlayout:constraintlayout:2.1.4")
+      - name: Setup Gradle Wrapper
+        uses: gradle/actions/setup-gradle@v4
 
-    // ML Kit Text Recognition (Latin/General)
-    implementation("com.google.mlkit:text-recognition:16.0.1")
+      - name: Generate gradlew if missing
+        run: |
+          if [ ! -f gradlew ]; then
+            gradle wrapper --gradle-version 8.7 --distribution-type bin
+          fi
+          chmod +x gradlew
 
-    // Coroutines
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
+      - name: Build Debug APK
+        run: ./gradlew assembleDebug
 
-    // OkHttp for Gemini API calls
-    implementation("com.squareup.okhttp3:okhttp:4.12.0")
-}
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ScreenSolver-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
